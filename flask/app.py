@@ -270,6 +270,44 @@ def get_note_content(note_id):
         'content': note.content or ''
     })
 
+@app.route('/api/public/todo')
+def public_todo_note():
+    """公开只读接口：返回标题为“待做”的笔记。
+
+    供手表等无需登录的只读客户端使用。只按标题精确匹配一条笔记，
+    不会暴露其他笔记；接口只支持 GET，没有写入能力。
+    """
+    title = os.getenv('WATCH_NOTE_TITLE', '待做')
+    note = Note.query.filter(
+        Note.title == title,
+        Note.deleted_at.is_(None)
+    ).order_by(Note.updated_at.desc()).first()
+
+    if not note:
+        resp = jsonify({'error': '笔记不存在', 'title': title})
+        resp.status_code = 404
+        resp.headers['Cache-Control'] = 'no-store'
+        return resp
+
+    # 与网页端一致，把 UTC 转成北京时间显示
+    beijing_tz = pytz.timezone('Asia/Shanghai')
+    updated = note.updated_at
+    if updated is not None:
+        if updated.tzinfo is None:
+            updated = updated.replace(tzinfo=pytz.UTC).astimezone(beijing_tz)
+        else:
+            updated = updated.astimezone(beijing_tz)
+
+    resp = jsonify({
+        'id': note.id,
+        'title': note.title,
+        'content': note.content or '',
+        'updated_at': updated.strftime('%Y-%m-%d %H:%M:%S') if updated else '',
+    })
+    resp.headers['Cache-Control'] = 'no-store'
+    return resp
+
+
 @app.route('/search')
 @login_required
 def search():
