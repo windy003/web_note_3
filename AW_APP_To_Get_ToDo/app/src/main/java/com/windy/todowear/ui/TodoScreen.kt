@@ -100,6 +100,7 @@ private fun ErrorScreen(message: String, onRefresh: () -> Unit) {
 private fun TodoContent(note: TodoNote, onRefresh: () -> Unit) {
     val listState = rememberScalingLazyListState()
     val lines = remember(note.content) { parseLines(note.content) }
+    val hasContent = remember(lines) { lines.any { it.kind != LineKind.Empty } }
 
     Scaffold(
         timeText = { TimeText() },
@@ -117,13 +118,20 @@ private fun TodoContent(note: TodoNote, onRefresh: () -> Unit) {
                 Header(note)
             }
 
-            if (lines.isEmpty()) {
+            if (!hasContent) {
                 item {
-                    Text(
-                        text = "（这条笔记是空的）",
-                        style = MaterialTheme.typography.body2,
-                        color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
-                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 20.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(
+                            text = "空",
+                            style = MaterialTheme.typography.display2,
+                            color = MaterialTheme.colors.onSurface.copy(alpha = 0.6f),
+                        )
+                    }
                 }
             } else {
                 items(count = lines.size) { index ->
